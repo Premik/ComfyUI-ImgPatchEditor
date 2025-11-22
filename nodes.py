@@ -14,6 +14,15 @@ class ImgPatchNode:
                 "edited_image": ("IMAGE",),
                 "detection_alg": (["difference", "l2_norm", "ssim"],),
                 "region_size": ("INT", {"default": 8, "min": 1, "max": 128, "tooltip": "Size of the blocks used for difference detection."}),
+                "stride": (
+                    "INT",
+                    {
+                        "default": 1,
+                        "min": 1,
+                        "max": 64,
+                        "tooltip": "Step size for the sliding window. 1 means full overlap (slowest, most accurate), equal to region_size means no overlap (fastest).",
+                    },
+                ),
                 "min_area_size": ("INT", {"default": 4, "min": 0, "max": 128, "tooltip": "Minimum size of the changed area to keep."}),
                 "threshold": ("INT", {"default": 10, "min": 0, "max": 255, "tooltip": "Sensitivity of difference detection."}),
                 "blur_radius": (
@@ -42,6 +51,7 @@ class ImgPatchNode:
         edited_image: torch.Tensor,
         detection_alg: str,
         region_size: int,
+        stride: int,
         min_area_size: int,
         threshold: int,
         blur_radius: float,
@@ -71,6 +81,7 @@ class ImgPatchNode:
                 original_img=pil_1,
                 edited_img=pil_2,
                 region_size=region_size,
+                stride=stride,
                 allow_rescale=allow_rescale,
                 detection_alg=detection_alg,
             )
