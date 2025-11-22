@@ -1,0 +1,35 @@
+[project]
+name = "ImgPatchEditor"
+version = "0.1.0"
+requires-python = ">=3.8"
+
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.black]
+line-length = 160
+skip-string-normalization = true
+
+[tool.isort]
+profile = "black"
+src_paths = [".",  "model", "grid", "tests", "scripts"]
+line_length = 160
+
+[tool.ruff]
+line-length = 160
+ignore = ["E741", "E722", "E731"]
+
+[tool.mypy]
+strict_optional = false
+disallow_untyped_calls = true
+warn_unused_configs = true
+check_untyped_defs = true
+pretty = true
+
+
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"] 
+log_cli = true
+log_cli_level = "DEBUG"
