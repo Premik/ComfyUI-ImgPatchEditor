@@ -1,4 +1,3 @@
-import pillow_avif
 from PIL import Image, ImageChops, ImageFilter, ImageDraw
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -6,16 +5,34 @@ from pathlib import Path
 from typing import Tuple, Optional
 
 
+# import pillow_avif
+
+
 @dataclass
 class PatchDetector:
-    img_path_1: Path
-    img_path_2: Path
+    img_path_1: Optional[Path] = None
+    img_path_2: Optional[Path] = None
+    img_1: Optional[Image.Image] = None
+    img_2: Optional[Image.Image] = None
     region_size: int = 8
+
+    def __post_init__(self) -> None:
+        if self.img_1 is None and self.img_path_1 is not None:
+            self.img_1 = Image.open(self.img_path_1).convert('RGBA')
+
+        if self.img_2 is None and self.img_path_2 is not None:
+            self.img_2 = Image.open(self.img_path_2).convert('RGBA')
+
+        if self.img_1 is None or self.img_2 is None:
+            raise ValueError("Images must be provided either via paths or direct Image objects")
 
     @cached_property
     def images(self) -> Tuple[Image.Image, Image.Image]:
-        img1 = Image.open(self.img_path_1).convert('RGBA')
-        img2 = Image.open(self.img_path_2).convert('RGBA')
+        assert self.img_1 is not None
+        assert self.img_2 is not None
+
+        img1 = self.img_1.convert('RGBA')
+        img2 = self.img_2.convert('RGBA')
 
         if img1.size != img2.size:
             raise ValueError(f"Images must be same size: {img1.size} != {img2.size}")
@@ -81,7 +98,9 @@ class PatchMerger:
 
     @property
     def base_name(self) -> str:
-        return self.detector.img_path_1.stem
+        if self.detector.img_path_1:
+            return self.detector.img_path_1.stem
+        return "patch_result"
 
     def save_merged(self, path: Path) -> None:
         self.merged_image.save(path, qmin=0, qmax=0)
