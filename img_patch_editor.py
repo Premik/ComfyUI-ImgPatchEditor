@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 from typing import Tuple, Optional
+import numpy as np
 
 
 # import pillow_avif
@@ -16,6 +17,7 @@ class PatchDetector:
     edited_img: Optional[Image.Image] = None
     region_size: int = 8
     allow_rescale: bool = False
+    detection_alg: str = "difference"
 
     def __post_init__(self) -> None:
         if self.original_img is None and self.original_img_path is not None:
@@ -46,10 +48,13 @@ class PatchDetector:
     @cached_property
     def heatmap(self) -> Image.Image:
         img1, img2 = self.images
-        # Calculate difference
-        diff = ImageChops.difference(img1, img2)
-        # Convert to grayscale to get intensity of difference
-        heatmap = diff.convert('L')
+
+        if self.detection_alg == "difference":
+            heatmap = self._heatmap_difference(img1, img2)
+        elif self.detection_alg == "l2_norm":
+            heatmap = self._heatmap_l2_norm(img1, img2)
+        else:
+            raise ValueError(f"Unknown detection algorithm: {self.detection_alg}")
 
         # Enforce region size (simple block approach)
         if self.region_size > 1:
@@ -61,6 +66,26 @@ class PatchDetector:
             heatmap = small.resize(orig_size, resample=Image.Resampling.NEAREST)
 
         return heatmap
+
+    def _heatmap_difference(self, img1: Image.Image, img2: Image.Image) -> Image.Image:
+        # Calculate difference
+        diff = ImageChops.difference(img1, img2)
+        # Convert to grayscale to get intensity of difference
+        return diff.convert('L')
+
+    def _heatmap_l2_norm(self, img1: Image.Image, img2: Image.Image) -> Image.Image:
+        # Convert to numpy
+        a1 = np.array(img1, dtype=np.float32)
+        a2 = np.array(img2, dtype=np.float32)
+
+        # Calculate L2 norm of difference (using RGB channels, ignoring Alpha to match 'difference' behavior)
+        diff = a1[:, :, :3] - a2[:, :, :3]
+        dist = np.sqrt(np.sum(diff**2, axis=2))
+
+        # Clip to 255 and convert to uint8
+        dist = np.clip(dist, 0, 255).astype(np.uint8)
+
+        return Image.fromarray(dist, mode='L')
 
 
 @dataclass

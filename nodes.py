@@ -12,6 +12,7 @@ class ImgPatchNode:
             "required": {
                 "original_image": ("IMAGE",),
                 "edited_image": ("IMAGE",),
+                "detection_alg": (["difference", "l2_norm"],),
                 "region_size": ("INT", {"default": 8, "min": 1, "max": 128, "tooltip": "Size of the blocks used for difference detection."}),
                 "min_area_size": ("INT", {"default": 4, "min": 0, "max": 128, "tooltip": "Minimum size of the changed area to keep."}),
                 "threshold": ("INT", {"default": 10, "min": 0, "max": 255, "tooltip": "Sensitivity of difference detection."}),
@@ -25,6 +26,13 @@ class ImgPatchNode:
 
     RETURN_TYPES = ("IMAGE", "MASK", "IMAGE", "MASK", "IMAGE")
     RETURN_NAMES = ("merged_image", "final_mask", "heatmap", "raw_mask", "debug_overlay")
+    OUTPUT_TOOLTIPS = (
+        "The original image with the patched areas from the edited image.",
+        "The final mask used for merging. White indicates changes (taken from edited image), black indicates unchanged areas.",
+        "Visualization of differences. Brighter areas indicate larger differences between original and edited images.",
+        "Initial binary mask before post-processing. White indicates detected changes, black indicates no change.",
+        "Original image with a red overlay highlighting the detected changes.",
+    )
     FUNCTION = "process"
     CATEGORY = "ImgPatch"
 
@@ -32,6 +40,7 @@ class ImgPatchNode:
         self,
         original_image: torch.Tensor,
         edited_image: torch.Tensor,
+        detection_alg: str,
         region_size: int,
         min_area_size: int,
         threshold: int,
@@ -58,7 +67,13 @@ class ImgPatchNode:
             pil_1 = self._tensor_to_pil(t1)
             pil_2 = self._tensor_to_pil(t2)
 
-            detector = PatchDetector(original_img=pil_1, edited_img=pil_2, region_size=region_size, allow_rescale=allow_rescale)
+            detector = PatchDetector(
+                original_img=pil_1,
+                edited_img=pil_2,
+                region_size=region_size,
+                allow_rescale=allow_rescale,
+                detection_alg=detection_alg,
+            )
             merger = PatchMerger(detector=detector, min_area_size=min_area_size, threshold=threshold, blur_radius=blur_radius)
 
             out_merged.append(self._pil_to_tensor(merger.merged_image))
