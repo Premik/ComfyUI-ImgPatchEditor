@@ -12,7 +12,7 @@ class ImgPatchNode:
             "required": {
                 "original_image": ("IMAGE",),
                 "edited_image": ("IMAGE",),
-                "detection_alg": (["difference", "l2_norm"],),
+                "detection_alg": (["difference", "l2_norm", "ssim"],),
                 "region_size": ("INT", {"default": 8, "min": 1, "max": 128, "tooltip": "Size of the blocks used for difference detection."}),
                 "min_area_size": ("INT", {"default": 4, "min": 0, "max": 128, "tooltip": "Minimum size of the changed area to keep."}),
                 "threshold": ("INT", {"default": 10, "min": 0, "max": 255, "tooltip": "Sensitivity of difference detection."}),

@@ -4,6 +4,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Tuple, Optional
 import numpy as np
+from skimage.metrics import structural_similarity
 
 
 # import pillow_avif
@@ -53,6 +54,8 @@ class PatchDetector:
             heatmap = self._heatmap_difference(img1, img2)
         elif self.detection_alg == "l2_norm":
             heatmap = self._heatmap_l2_norm(img1, img2)
+        elif self.detection_alg == "ssim":
+            heatmap = self._heatmap_ssim(img1, img2)
         else:
             raise ValueError(f"Unknown detection algorithm: {self.detection_alg}")
 
@@ -86,6 +89,35 @@ class PatchDetector:
         dist = np.clip(dist, 0, 255).astype(np.uint8)
 
         return Image.fromarray(dist, mode='L')
+
+    def _heatmap_ssim(self, img1: Image.Image, img2: Image.Image) -> Image.Image:
+        # Convert to numpy and RGB (ignore alpha)
+        a1 = np.array(img1.convert('RGB'))
+        a2 = np.array(img2.convert('RGB'))
+
+        # Calculate SSIM
+        # win_size needs to be odd. Default is 7.
+        min_side = min(a1.shape[0], a1.shape[1])
+        win_size = min(7, min_side)
+        if win_size % 2 == 0:
+            win_size -= 1
+
+        kwargs = {'channel_axis': 2, 'data_range': 255}
+        if win_size >= 3:
+            kwargs['win_size'] = win_size
+
+        _, diff = structural_similarity(a1, a2, full=True, **kwargs)
+
+        # diff is the SSIM map (1 is identical, lower is different)
+        # Invert to make differences bright
+        diff_map = (1 - diff) * 255
+        diff_map = np.clip(diff_map, 0, 255).astype(np.uint8)
+
+        # Average across channels
+        if diff_map.ndim == 3:
+            diff_map = np.mean(diff_map, axis=2).astype(np.uint8)
+
+        return Image.fromarray(diff_map, mode='L')
 
 
 @dataclass
