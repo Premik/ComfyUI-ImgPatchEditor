@@ -10,32 +10,36 @@ from typing import Tuple, Optional
 
 @dataclass
 class PatchDetector:
-    img_path_1: Optional[Path] = None
-    img_path_2: Optional[Path] = None
-    img_1: Optional[Image.Image] = None
-    img_2: Optional[Image.Image] = None
+    original_img_path: Optional[Path] = None
+    edited_img_path: Optional[Path] = None
+    original_img: Optional[Image.Image] = None
+    edited_img: Optional[Image.Image] = None
     region_size: int = 8
+    allow_rescale: bool = False
 
     def __post_init__(self) -> None:
-        if self.img_1 is None and self.img_path_1 is not None:
-            self.img_1 = Image.open(self.img_path_1).convert('RGBA')
+        if self.original_img is None and self.original_img_path is not None:
+            self.original_img = Image.open(self.original_img_path).convert('RGBA')
 
-        if self.img_2 is None and self.img_path_2 is not None:
-            self.img_2 = Image.open(self.img_path_2).convert('RGBA')
+        if self.edited_img is None and self.edited_img_path is not None:
+            self.edited_img = Image.open(self.edited_img_path).convert('RGBA')
 
-        if self.img_1 is None or self.img_2 is None:
+        if self.original_img is None or self.edited_img is None:
             raise ValueError("Images must be provided either via paths or direct Image objects")
 
     @cached_property
     def images(self) -> Tuple[Image.Image, Image.Image]:
-        assert self.img_1 is not None
-        assert self.img_2 is not None
+        assert self.original_img is not None
+        assert self.edited_img is not None
 
-        img1 = self.img_1.convert('RGBA')
-        img2 = self.img_2.convert('RGBA')
+        img1 = self.original_img.convert('RGBA')
+        img2 = self.edited_img.convert('RGBA')
 
         if img1.size != img2.size:
-            raise ValueError(f"Images must be same size: {img1.size} != {img2.size}")
+            if self.allow_rescale:
+                img2 = img2.resize(img1.size, resample=Image.Resampling.LANCZOS)
+            else:
+                raise ValueError(f"Images must be same size: {img1.size} != {img2.size}. Enable allow_rescale to fix automatically.")
 
         return img1, img2
 
@@ -96,10 +100,25 @@ class PatchMerger:
         # Composite img2 onto img1 using mask
         return Image.composite(img2, img1, mask)
 
+    @cached_property
+    def debug_overlay(self) -> Image.Image:
+        # Overlay
+        img1 = self.detector.images[0]
+        overlay = img1.copy().convert('RGBA')
+
+        # Create a red highlight layer
+        highlight = Image.new('RGBA', overlay.size, (255, 0, 0, 128))
+
+        # Blend highlight over overlay
+        blended = Image.alpha_composite(overlay, highlight)
+
+        # Composite using mask
+        return Image.composite(blended, overlay, self.raw_mask)
+
     @property
     def base_name(self) -> str:
-        if self.detector.img_path_1:
-            return self.detector.img_path_1.stem
+        if self.detector.original_img_path:
+            return self.detector.original_img_path.stem
         return "patch_result"
 
     def save_merged(self, path: Path) -> None:
@@ -111,30 +130,19 @@ class PatchMerger:
         self.detector.heatmap.save(output_dir / f"{self.base_name}-heatmap.png")
         self.raw_mask.save(output_dir / f"{self.base_name}-raw_mask.png")
         self.final_mask.save(output_dir / f"{self.base_name}-final_mask.png")
-
-        # Overlay
-        img1 = self.detector.images[0]
-        overlay = img1.copy().convert('RGBA')
-
-        # Create a red highlight layer
-        highlight = Image.new('RGBA', overlay.size, (255, 0, 0, 128))
-
-        # Paste highlight using the raw mask
-        overlay.paste(highlight, (0, 0), self.raw_mask)
-
-        overlay.save(output_dir / f"{self.base_name}-overlay.png")
+        self.debug_overlay.save(output_dir / f"{self.base_name}-overlay.png")
 
 
 def main() -> None:
     work_dir = Path('/tmp/work')
-    img1_path = work_dir / 'a.png'
-    img2_path = work_dir / 'a-patch.png'
+    original_path = work_dir / 'a.png'
+    edited_path = work_dir / 'a-patch.png'
     output_path = work_dir / 'a-patched.png'
 
-    detector = PatchDetector(img1_path, img2_path)
+    detector = PatchDetector(original_path, edited_path)
     merger = PatchMerger(detector)
 
-    print(f"Processing {img1_path} and {img2_path}...")
+    print(f"Processing {original_path} and {edited_path}...")
     merger.save_merged(output_path)
     print(f"Saved merged image to {output_path}")
 

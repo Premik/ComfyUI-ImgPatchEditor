@@ -10,49 +10,70 @@ class ImgPatchNode:
     def INPUT_TYPES(cls) -> Dict[str, Any]:
         return {
             "required": {
-                "image_1": ("IMAGE",),
-                "image_2": ("IMAGE",),
-                "region_size": ("INT", {"default": 8, "min": 1, "max": 128}),
-                "min_area_size": ("INT", {"default": 4, "min": 0, "max": 128}),
-                "threshold": ("INT", {"default": 10, "min": 0, "max": 255}),
-                "blur_radius": ("FLOAT", {"default": 3.0, "min": 0.0, "max": 100.0, "step": 0.1}),
+                "original_image": ("IMAGE",),
+                "edited_image": ("IMAGE",),
+                "region_size": ("INT", {"default": 8, "min": 1, "max": 128, "tooltip": "Size of the blocks used for difference detection."}),
+                "min_area_size": ("INT", {"default": 4, "min": 0, "max": 128, "tooltip": "Minimum size of the changed area to keep."}),
+                "threshold": ("INT", {"default": 10, "min": 0, "max": 255, "tooltip": "Sensitivity of difference detection."}),
+                "blur_radius": (
+                    "FLOAT",
+                    {"default": 3.0, "min": 0.0, "max": 100.0, "step": 0.1, "tooltip": "Radius of the gaussian blur applied to the mask."},
+                ),
+                "allow_rescale": ("BOOLEAN", {"default": False, "tooltip": "If true, rescales the edited image to match original size."}),
             },
         }
 
-    RETURN_TYPES = ("IMAGE", "MASK")
+    RETURN_TYPES = ("IMAGE", "MASK", "IMAGE", "MASK", "IMAGE")
+    RETURN_NAMES = ("merged_image", "final_mask", "heatmap", "raw_mask", "debug_overlay")
     FUNCTION = "process"
     CATEGORY = "ImgPatch"
 
     def process(
-        self, image_1: torch.Tensor, image_2: torch.Tensor, region_size: int, min_area_size: int, threshold: int, blur_radius: float
-    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        self,
+        original_image: torch.Tensor,
+        edited_image: torch.Tensor,
+        region_size: int,
+        min_area_size: int,
+        threshold: int,
+        blur_radius: float,
+        allow_rescale: bool,
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
 
-        batch_size = image_1.shape[0]
-        img2_batch_size = image_2.shape[0]
+        batch_size = original_image.shape[0]
+        img2_batch_size = edited_image.shape[0]
 
-        out_images: List[torch.Tensor] = []
-        out_masks: List[torch.Tensor] = []
+        out_merged: List[torch.Tensor] = []
+        out_final_masks: List[torch.Tensor] = []
+        out_heatmaps: List[torch.Tensor] = []
+        out_raw_masks: List[torch.Tensor] = []
+        out_overlays: List[torch.Tensor] = []
 
         for i in range(batch_size):
-            # Handle broadcasting for image_2
+            # Handle broadcasting for edited_image
             idx2 = i % img2_batch_size
 
-            t1 = image_1[i]
-            t2 = image_2[idx2]
+            t1 = original_image[i]
+            t2 = edited_image[idx2]
 
             pil_1 = self._tensor_to_pil(t1)
             pil_2 = self._tensor_to_pil(t2)
 
-            detector = PatchDetector(img_1=pil_1, img_2=pil_2, region_size=region_size)
+            detector = PatchDetector(original_img=pil_1, edited_img=pil_2, region_size=region_size, allow_rescale=allow_rescale)
             merger = PatchMerger(detector=detector, min_area_size=min_area_size, threshold=threshold, blur_radius=blur_radius)
 
-            merged_pil = merger.merged_image
-            mask_pil = merger.final_mask
+            out_merged.append(self._pil_to_tensor(merger.merged_image))
+            out_final_masks.append(self._mask_to_tensor(merger.final_mask))
+            out_heatmaps.append(self._pil_to_tensor(merger.detector.heatmap.convert("RGB")))
+            out_raw_masks.append(self._mask_to_tensor(merger.raw_mask))
+            out_overlays.append(self._pil_to_tensor(merger.debug_overlay))
 
-            out_images.append(self._pil_to_tensor(merged_pil))
-            out_masks.append(self._mask_to_tensor(mask_pil))
-
-        return (torch.cat(out_images, dim=0), torch.cat(out_masks, dim=0))
+        return (
+            torch.cat(out_merged, dim=0),
+            torch.cat(out_final_masks, dim=0),
+            torch.cat(out_heatmaps, dim=0),
+            torch.cat(out_raw_masks, dim=0),
+            torch.cat(out_overlays, dim=0),
+        )
 
     def _tensor_to_pil(self, tensor: torch.Tensor) -> Image.Image:
         # tensor is [H, W, C]
