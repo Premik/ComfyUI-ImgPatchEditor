@@ -7,6 +7,9 @@ import numpy as np
 import scipy.ndimage
 from skimage.metrics import structural_similarity
 
+from .image_warper import ImageWarper
+
+# from image_warper import ImageWarper
 
 # import pillow_avif
 
@@ -40,11 +43,12 @@ class PatchDetector:
         img1 = self.original_img.convert('RGBA')
         img2 = self.edited_img.convert('RGBA')
 
+        if self.allow_rescale:
+            warper = ImageWarper()
+            img2 = warper.warp(img1, img2)
+
         if img1.size != img2.size:
-            if self.allow_rescale:
-                img2 = img2.resize(img1.size, resample=Image.Resampling.LANCZOS)
-            else:
-                raise ValueError(f"Images must be same size: {img1.size} != {img2.size}. Enable allow_rescale to fix automatically.")
+            raise ValueError(f"Images must be same size: {img1.size} != {img2.size}. Enable allow_rescale to fix automatically.")
 
         return img1, img2
 
