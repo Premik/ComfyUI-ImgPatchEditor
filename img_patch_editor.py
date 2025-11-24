@@ -139,6 +139,8 @@ class PatchMerger:
     min_area_size: int = 4
     threshold: int = 10
     blur_radius: float = 3.0
+    mask_expansion: int = 0
+    edit_max_alpha: float = 1.0
 
     @cached_property
     def raw_mask(self) -> Image.Image:
@@ -157,8 +159,24 @@ class PatchMerger:
         return mask
 
     @cached_property
-    def final_mask(self) -> Image.Image:
+    def sized_mask(self) -> Image.Image:
         mask = self.raw_mask
+        if self.mask_expansion == 0:
+            return mask
+
+        # The kernel size for a radius of N is 2*N+1
+        size = abs(self.mask_expansion) * 2 + 1
+
+        if self.mask_expansion > 0:
+            # Expand (Dilation)
+            return mask.filter(ImageFilter.MaxFilter(size))
+        else:
+            # Shrink (Erosion)
+            return mask.filter(ImageFilter.MinFilter(size))
+
+    @cached_property
+    def final_mask(self) -> Image.Image:
+        mask = self.sized_mask
         if self.blur_radius > 0:
             mask = mask.filter(ImageFilter.GaussianBlur(self.blur_radius))
         return mask
@@ -167,8 +185,14 @@ class PatchMerger:
     def merged_image(self) -> Image.Image:
         img1, img2 = self.detector.images
         mask = self.final_mask
-        # Composite img2 onto img1 using mask
-        return Image.composite(img2, img1, mask)
+
+        if self.edit_max_alpha >= 1.0:
+            # Composite img2 onto img1 using mask
+            return Image.composite(img2, img1, mask)
+
+        # Blend original and edited images
+        blended_img = Image.blend(img1, img2, self.edit_max_alpha)
+        return Image.composite(blended_img, img1, mask)
 
     @cached_property
     def debug_overlay(self) -> Image.Image:
@@ -183,7 +207,7 @@ class PatchMerger:
         blended = Image.alpha_composite(overlay, highlight)
 
         # Composite using mask
-        return Image.composite(blended, overlay, self.raw_mask)
+        return Image.composite(blended, overlay, self.sized_mask)
 
     @property
     def base_name(self) -> str:

@@ -29,6 +29,14 @@ class ImgPatchNode:
                     "FLOAT",
                     {"default": 3.0, "min": 0.0, "max": 100.0, "step": 0.1, "tooltip": "Radius of the gaussian blur applied to the mask."},
                 ),
+                "mask_expansion": (
+                    "INT",
+                    {"default": 0, "min": -128, "max": 128, "tooltip": "Expand or shrink the mask. Positive values expand, negative values shrink."},
+                ),
+                "edit_max_alpha": (
+                    "FLOAT",
+                    {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Maximum alpha for the edited image overlay."},
+                ),
                 "allow_rescale": ("BOOLEAN", {"default": False, "tooltip": "If true, rescales the edited image to match original size."}),
             },
         }
@@ -55,6 +63,8 @@ class ImgPatchNode:
         min_area_size: int,
         threshold: int,
         blur_radius: float,
+        mask_expansion: int,
+        edit_max_alpha: float,
         allow_rescale: bool,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
 
@@ -85,7 +95,14 @@ class ImgPatchNode:
                 allow_rescale=allow_rescale,
                 detection_alg=detection_alg,
             )
-            merger = PatchMerger(detector=detector, min_area_size=min_area_size, threshold=threshold, blur_radius=blur_radius)
+            merger = PatchMerger(
+                detector=detector,
+                min_area_size=min_area_size,
+                threshold=threshold,
+                blur_radius=blur_radius,
+                mask_expansion=mask_expansion,
+                edit_max_alpha=edit_max_alpha,
+            )
 
             out_merged.append(self._pil_to_tensor(merger.merged_image))
             out_final_masks.append(self._mask_to_tensor(merger.final_mask))

@@ -96,11 +96,11 @@ class ImageWarper:
             print("RANSAC failed to find a model.")
             return edited.resize(original.size, Image.Resampling.LANCZOS)
 
-        print(f"Matches: {len(matches12)}")
-        print(f"Inliers: {np.sum(inliers)}")
-        print(f"Scale: {model_robust.scale:.4f}")
-        print(f"Rotation: {model_robust.rotation:.4f} rad")
-        print(f"Translation: {model_robust.translation}")
+        # print(f"Matches: {len(matches12)}")
+        # print(f"Inliers: {np.sum(inliers)}")
+        # print(f"Scale: {model_robust.scale:.4f}")
+        # print(f"Rotation: {model_robust.rotation:.4f} rad")
+        # print(f"Translation: {model_robust.translation}")
 
         # Warp the edited image
         edited_arr = np.array(edited.convert('RGBA'))
