@@ -1,8 +1,8 @@
 {
   "id": "e198ad8a-9244-4fb1-9e48-f52580082ef7",
   "revision": 0,
-  "last_node_id": 11,
-  "last_link_id": 15,
+  "last_node_id": 12,
+  "last_link_id": 22,
   "nodes": [
     {
       "id": 7,
@@ -22,7 +22,7 @@
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 10
+          "link": 20
         }
       ],
       "outputs": [],
@@ -53,7 +53,7 @@
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 11
+          "link": 22
         }
       ],
       "outputs": [],
@@ -84,7 +84,7 @@
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 9
+          "link": 18
         }
       ],
       "outputs": [],
@@ -115,7 +115,7 @@
         {
           "name": "mask",
           "type": "MASK",
-          "link": 12
+          "link": 19
         }
       ],
       "outputs": [
@@ -128,8 +128,13 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "MaskToImage"
-      }
+        "Node name for S&R": "MaskToImage",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.0.1"
+        }
+      },
+      "widgets_values": []
     },
     {
       "id": 9,
@@ -149,7 +154,7 @@
         {
           "name": "mask",
           "type": "MASK",
-          "link": 13
+          "link": 21
         }
       ],
       "outputs": [
@@ -162,8 +167,13 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "MaskToImage"
-      }
+        "Node name for S&R": "MaskToImage",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.0.1"
+        }
+      },
+      "widgets_values": []
     },
     {
       "id": 10,
@@ -228,79 +238,6 @@
       "widgets_values": []
     },
     {
-      "id": 5,
-      "type": "ImgPatchNode",
-      "pos": [
-        382.9220076437052,
-        -194.95771156317625
-      ],
-      "size": [
-        270,
-        210
-      ],
-      "flags": {},
-      "order": 2,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "original_image",
-          "type": "IMAGE",
-          "link": 7
-        },
-        {
-          "name": "edited_image",
-          "type": "IMAGE",
-          "link": 8
-        }
-      ],
-      "outputs": [
-        {
-          "name": "merged_image",
-          "type": "IMAGE",
-          "links": [
-            9
-          ]
-        },
-        {
-          "name": "final_mask",
-          "type": "MASK",
-          "links": [
-            12
-          ]
-        },
-        {
-          "name": "heatmap",
-          "type": "IMAGE",
-          "links": [
-            10
-          ]
-        },
-        {
-          "name": "raw_mask",
-          "type": "MASK",
-          "links": [
-            13
-          ]
-        },
-        {
-          "name": "debug_overlay",
-          "type": "IMAGE",
-          "links": [
-            11
-          ]
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "ImgPatchNode"
-      },
-      "widgets_values": [
-        8,
-        4,
-        30,
-        8
-      ]
-    },
-    {
       "id": 2,
       "type": "LoadImage",
       "pos": [
@@ -320,7 +257,7 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
-            7
+            16
           ]
         },
         {
@@ -364,7 +301,7 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
-            8
+            17
           ]
         },
         {
@@ -387,65 +324,87 @@
         "a-patch.png",
         "image"
       ]
+    },
+    {
+      "id": 12,
+      "type": "ImgPatchNode",
+      "pos": [
+        382.9220076437052,
+        -194.95771156317625
+      ],
+      "size": [
+        270,
+        330
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "original_image",
+          "type": "IMAGE",
+          "link": 16
+        },
+        {
+          "name": "edited_image",
+          "type": "IMAGE",
+          "link": 17
+        }
+      ],
+      "outputs": [
+        {
+          "name": "merged_image",
+          "type": "IMAGE",
+          "links": [
+            18
+          ]
+        },
+        {
+          "name": "final_mask",
+          "type": "MASK",
+          "links": [
+            19
+          ]
+        },
+        {
+          "name": "heatmap",
+          "type": "IMAGE",
+          "links": [
+            20
+          ]
+        },
+        {
+          "name": "raw_mask",
+          "type": "MASK",
+          "links": [
+            21
+          ]
+        },
+        {
+          "name": "debug_overlay",
+          "type": "IMAGE",
+          "links": [
+            22
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImgPatchNode"
+      },
+      "widgets_values": [
+        "difference",
+        8,
+        1,
+        4,
+        10,
+        3,
+        0,
+        1,
+        false
+      ]
     }
   ],
   "links": [
-    [
-      7,
-      2,
-      0,
-      5,
-      0,
-      "IMAGE"
-    ],
-    [
-      8,
-      3,
-      0,
-      5,
-      1,
-      "IMAGE"
-    ],
-    [
-      9,
-      5,
-      0,
-      4,
-      0,
-      "IMAGE"
-    ],
-    [
-      10,
-      5,
-      2,
-      7,
-      0,
-      "IMAGE"
-    ],
-    [
-      11,
-      5,
-      4,
-      6,
-      0,
-      "IMAGE"
-    ],
-    [
-      12,
-      5,
-      1,
-      8,
-      0,
-      "MASK"
-    ],
-    [
-      13,
-      5,
-      3,
-      9,
-      0,
-      "MASK"
-    ],
     [
       14,
       8,
@@ -461,6 +420,62 @@
       11,
       0,
       "IMAGE"
+    ],
+    [
+      16,
+      2,
+      0,
+      12,
+      0,
+      "IMAGE"
+    ],
+    [
+      17,
+      3,
+      0,
+      12,
+      1,
+      "IMAGE"
+    ],
+    [
+      18,
+      12,
+      0,
+      4,
+      0,
+      "IMAGE"
+    ],
+    [
+      19,
+      12,
+      1,
+      8,
+      0,
+      "MASK"
+    ],
+    [
+      20,
+      12,
+      2,
+      7,
+      0,
+      "IMAGE"
+    ],
+    [
+      21,
+      12,
+      3,
+      9,
+      0,
+      "MASK"
+    ],
+    [
+      22,
+      12,
+      4,
+      6,
+      0,
+      "IMAGE"
     ]
   ],
   "groups": [],
@@ -468,10 +483,10 @@
   "extra": {
     "ue_links": [],
     "ds": {
-      "scale": 1.061076460950001,
+      "scale": 0.7972024500000005,
       "offset": [
-        190.05090382455663,
-        470.13981799682483
+        325.85737304072217,
+        542.4830037370955
       ]
     },
     "links_added_by_ue": [],
