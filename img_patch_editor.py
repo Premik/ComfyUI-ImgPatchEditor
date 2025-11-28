@@ -1,13 +1,12 @@
-from PIL import Image, ImageChops, ImageFilter, ImageDraw
+from PIL import Image, ImageFilter, ImageDraw
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 from typing import Tuple, Optional
 import numpy as np
-import scipy.ndimage
-from skimage.metrics import structural_similarity
 
 from .image_warper import ImageWarper
+from .diff_algs import HeatmapDifference, HeatmapL2Norm, HeatmapSSIM
 
 # from image_warper import ImageWarper
 
@@ -56,14 +55,18 @@ class PatchDetector:
     def heatmap(self) -> Image.Image:
         img1, img2 = self.images
 
-        if self.detection_alg == "difference":
-            heatmap_arr = self._heatmap_difference(img1, img2)
-        elif self.detection_alg == "l2_norm":
-            heatmap_arr = self._heatmap_l2_norm(img1, img2)
-        elif self.detection_alg == "ssim":
-            heatmap_arr = self._heatmap_ssim(img1, img2)
-        else:
+        alg_map = {
+            "difference": HeatmapDifference,
+            "l2_norm": HeatmapL2Norm,
+            "ssim": HeatmapSSIM,
+        }
+        alg_class = alg_map.get(self.detection_alg)
+
+        if not alg_class:
             raise ValueError(f"Unknown detection algorithm: {self.detection_alg}")
+
+        alg = alg_class(region_size=self.region_size)
+        heatmap_arr = alg.calculate(img1, img2)
 
         # Handle Stride
         if self.stride > 1:
@@ -78,59 +81,6 @@ class PatchDetector:
             heatmap = Image.fromarray(np.clip(heatmap_arr, 0, 255).astype(np.uint8), mode='L')
 
         return heatmap
-
-    def _heatmap_difference(self, img1: Image.Image, img2: Image.Image) -> np.ndarray:
-        # Calculate difference
-        diff = ImageChops.difference(img1, img2)
-        # Convert to grayscale to get intensity of difference
-        diff_l = diff.convert('L')
-        arr = np.array(diff_l, dtype=np.float32)
-
-        if self.region_size > 1:
-            arr = scipy.ndimage.uniform_filter(arr, size=self.region_size, mode='reflect')
-
-        return arr
-
-    def _heatmap_l2_norm(self, img1: Image.Image, img2: Image.Image) -> np.ndarray:
-        # Convert to numpy
-        a1 = np.array(img1.convert('RGB'), dtype=np.float32)
-        a2 = np.array(img2.convert('RGB'), dtype=np.float32)
-
-        # Calculate squared difference
-        diff_sq = np.sum((a1 - a2) ** 2, axis=2)
-
-        if self.region_size > 1:
-            # Mean squared error over region
-            mse = scipy.ndimage.uniform_filter(diff_sq, size=self.region_size, mode='reflect')
-        else:
-            mse = diff_sq
-
-        return np.sqrt(mse)
-
-    def _heatmap_ssim(self, img1: Image.Image, img2: Image.Image) -> np.ndarray:
-        # Convert to numpy and RGB (ignore alpha)
-        a1 = np.array(img1.convert('RGB'))
-        a2 = np.array(img2.convert('RGB'))
-
-        # Calculate SSIM
-        # win_size needs to be odd.
-        win_size = self.region_size if self.region_size % 2 == 1 else self.region_size + 1
-        if win_size < 3:
-            win_size = 3
-
-        kwargs = {'channel_axis': 2, 'data_range': 255, 'win_size': win_size}
-
-        _, diff = structural_similarity(a1, a2, full=True, **kwargs)
-
-        # diff is the SSIM map (1 is identical, lower is different)
-        # Invert to make differences bright
-        diff_map = (1 - diff) * 255
-
-        # Average across channels
-        if diff_map.ndim == 3:
-            diff_map = np.mean(diff_map, axis=2)
-
-        return diff_map
 
 
 @dataclass
