@@ -11,6 +11,15 @@ from .editor_ctx import EditorCtx
 
 @dataclass
 class PatchMerger:
+    """
+    Merges two images based on a detected patch, with various processing options.
+
+    This class takes the heatmap from the PatchDetector and processes it to create
+    a final mask. This mask is then used to composite the edited image onto the
+    original image. It also provides methods for saving the merged image and
+    debug artifacts.
+    """
+
     detector: PatchDetector
 
     @cached_property

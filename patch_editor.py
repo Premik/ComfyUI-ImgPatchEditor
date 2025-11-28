@@ -11,6 +11,14 @@ from .patch_merger import PatchMerger
 
 @dataclass
 class PatchEditor:
+    """
+    Orchestrates the patch detection and merging process.
+
+    This class acts as a high-level container for the patch editing workflow.
+    It initializes the PatchDetector and PatchMerger, and provides a convenient
+    factory method to be used from the ComfyUI node.
+    """
+
     ctx: EditorCtx
 
     @cached_property

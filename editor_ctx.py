@@ -9,6 +9,13 @@ if TYPE_CHECKING:
 
 @dataclass
 class EditorCtx:
+    """
+    A data class that holds the context and parameters for the patch editing process.
+
+    This class encapsulates all the settings and images required for the patch
+    detection and merging workflow.
+    """
+
     original_img: Image.Image
     edited_img: Image.Image
     detection_alg: str

@@ -6,6 +6,15 @@ from .patch_editor import PatchEditor
 
 
 class ImgPatchNode:
+    """
+    A node for patching images by detecting differences and merging them.
+
+    This node takes an original and an edited image, detects the changed areas,
+    and merges the changes back into the original image. It provides several
+    outputs for visualizing the process, including the final merged image,
+    the mask used for merging, a heatmap of the differences, and a debug overlay.
+    """
+
     @classmethod
     def INPUT_TYPES(cls) -> Dict[str, Any]:
         return {

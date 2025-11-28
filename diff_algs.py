@@ -11,6 +11,13 @@ if TYPE_CHECKING:
 
 @dataclass
 class DiffAlgorithm:
+    """
+    Base class for difference calculation algorithms.
+
+    Subclasses should implement the `calculate` method to return a heatmap
+    of differences between two images.
+    """
+
     ctx: "EditorCtx"
     half: int = 0
     full: int = 255
@@ -27,6 +34,12 @@ class DiffAlgorithm:
 
 @dataclass
 class HeatmapDifference(DiffAlgorithm):
+    """
+    Calculates the difference between two images using ImageChops.difference.
+    This is a simple and fast algorithm that computes the absolute difference
+    for each pixel.
+    """
+
     half: int = 10
     full: int = 40
 
@@ -43,6 +56,11 @@ class HeatmapDifference(DiffAlgorithm):
 
 @dataclass
 class HeatmapL2Norm(DiffAlgorithm):
+    """
+    Calculates the L2 norm (Euclidean distance) between the pixel values of two images.
+    This method is more sensitive to color variations than simple difference.
+    """
+
     half: int = 10
     full: int = 100
 
@@ -62,6 +80,12 @@ class HeatmapL2Norm(DiffAlgorithm):
 
 @dataclass
 class HeatmapSSIM(DiffAlgorithm):
+    """
+    Calculates the Structural Similarity Index (SSIM) between two images.
+    SSIM is a perceptual metric that quantifies the similarity between two images,
+    considering luminance, contrast, and structure.
+    """
+
     half: int = 40
     full: int = 100
 

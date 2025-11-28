@@ -5,6 +5,11 @@ from skimage import transform, feature, measure
 
 
 class ScaleTranslationTransform(transform.SimilarityTransform):
+    """
+    A transformation that only considers uniform scaling and translation.
+    This is a specialized version of SimilarityTransform that ignores rotation and shear.
+    """
+
     def estimate(self, src, dst):
         # src and dst are (N, 2) arrays
         if src.shape[0] < 2:
@@ -42,6 +47,13 @@ class ScaleTranslationTransform(transform.SimilarityTransform):
 
 @dataclass
 class ImageWarper:
+    """
+    Warp an edited image to align with an original image using feature matching.
+
+    This class uses ORB feature detection and RANSAC to find a robust
+    ScaleTranslationTransform. If alignment fails, it falls back to simple resizing.
+    """
+
     max_keypoints: int = 1000
     min_matches: int = 10
     ransac_residual_threshold: float = 2.0

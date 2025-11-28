@@ -11,6 +11,14 @@ from .diff_algs import DiffAlgorithm, HeatmapDifference, HeatmapL2Norm, HeatmapS
 
 @dataclass
 class PatchDetector:
+    """
+    Detects differences between two images and generates a heatmap of the changes.
+
+    This class is responsible for comparing the original and edited images.
+    It first aligns the images if `allow_rescale` is true, then uses a selected
+    difference algorithm to calculate a heatmap of the changes.
+    """
+
     ctx: EditorCtx
 
     @cached_property
