@@ -1,28 +1,32 @@
 from PIL import Image, ImageChops
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 import numpy as np
 import scipy.ndimage
 from skimage.metrics import structural_similarity
 
+if TYPE_CHECKING:
+    from .img_patch_editor import EditorCtx
+
 
 @dataclass
 class HeatmapDifference:
-    region_size: int
+    ctx: "EditorCtx"
 
     def calculate(self, img1: Image.Image, img2: Image.Image) -> np.ndarray:
         diff = ImageChops.difference(img1, img2)
         diff_l = diff.convert('L')
         arr = np.array(diff_l, dtype=np.float32)
 
-        if self.region_size > 1:
-            arr = scipy.ndimage.uniform_filter(arr, size=self.region_size, mode='reflect')
+        if self.ctx.region_size > 1:
+            arr = scipy.ndimage.uniform_filter(arr, size=self.ctx.region_size, mode='reflect')
 
         return arr
 
 
 @dataclass
 class HeatmapL2Norm:
-    region_size: int
+    ctx: "EditorCtx"
 
     def calculate(self, img1: Image.Image, img2: Image.Image) -> np.ndarray:
         a1 = np.array(img1.convert('RGB'), dtype=np.float32)
@@ -30,8 +34,8 @@ class HeatmapL2Norm:
 
         diff_sq = np.sum((a1 - a2) ** 2, axis=2)
 
-        if self.region_size > 1:
-            mse = scipy.ndimage.uniform_filter(diff_sq, size=self.region_size, mode='reflect')
+        if self.ctx.region_size > 1:
+            mse = scipy.ndimage.uniform_filter(diff_sq, size=self.ctx.region_size, mode='reflect')
         else:
             mse = diff_sq
 
@@ -40,13 +44,13 @@ class HeatmapL2Norm:
 
 @dataclass
 class HeatmapSSIM:
-    region_size: int
+    ctx: "EditorCtx"
 
     def calculate(self, img1: Image.Image, img2: Image.Image) -> np.ndarray:
         a1 = np.array(img1.convert('RGB'))
         a2 = np.array(img2.convert('RGB'))
 
-        win_size = self.region_size if self.region_size % 2 == 1 else self.region_size + 1
+        win_size = self.ctx.region_size if self.ctx.region_size % 2 == 1 else self.ctx.region_size + 1
         if win_size < 3:
             win_size = 3
 

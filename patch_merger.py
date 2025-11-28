@@ -1,0 +1,100 @@
+from PIL import Image, ImageFilter, ImageDraw
+from dataclasses import dataclass
+from functools import cached_property
+from pathlib import Path
+
+from .patch_detector import PatchDetector
+
+
+@dataclass
+class PatchMerger:
+    detector: PatchDetector
+    min_area_size: int = 4
+    threshold: int = 10
+    blur_radius: float = 3.0
+    mask_expansion: int = 0
+    edit_max_alpha: float = 1.0
+
+    @cached_property
+    def raw_mask(self) -> Image.Image:
+        heatmap = self.detector.heatmap
+        # Apply threshold
+        mask = heatmap.point(lambda p: 255 if p > self.threshold else 0)
+
+        # Drop smaller areas
+        if self.min_area_size > 1:
+            # Filter size must be odd
+            filter_size = self.min_area_size | 1
+            # Erode then Dilate (Opening) to remove small noise
+            mask = mask.filter(ImageFilter.MinFilter(filter_size))
+            mask = mask.filter(ImageFilter.MaxFilter(filter_size))
+
+        return mask
+
+    @cached_property
+    def sized_mask(self) -> Image.Image:
+        mask = self.raw_mask
+        if self.mask_expansion == 0:
+            return mask
+
+        # The kernel size for a radius of N is 2*N+1
+        size = abs(self.mask_expansion) * 2 + 1
+
+        if self.mask_expansion > 0:
+            # Expand (Dilation)
+            return mask.filter(ImageFilter.MaxFilter(size))
+        else:
+            # Shrink (Erosion)
+            return mask.filter(ImageFilter.MinFilter(size))
+
+    @cached_property
+    def final_mask(self) -> Image.Image:
+        mask = self.sized_mask
+        if self.blur_radius > 0:
+            mask = mask.filter(ImageFilter.GaussianBlur(self.blur_radius))
+        return mask
+
+    @cached_property
+    def merged_image(self) -> Image.Image:
+        img1, img2 = self.detector.images
+        mask = self.final_mask
+
+        if self.edit_max_alpha >= 1.0:
+            # Composite img2 onto img1 using mask
+            return Image.composite(img2, img1, mask)
+
+        # Blend original and edited images
+        blended_img = Image.blend(img1, img2, self.edit_max_alpha)
+        return Image.composite(blended_img, img1, mask)
+
+    @cached_property
+    def debug_overlay(self) -> Image.Image:
+        # Overlay
+        img1 = self.detector.images[0]
+        overlay = img1.copy().convert('RGBA')
+
+        # Create a red highlight layer
+        highlight = Image.new('RGBA', overlay.size, (255, 0, 0, 128))
+
+        # Blend highlight over overlay
+        blended = Image.alpha_composite(overlay, highlight)
+
+        # Composite using mask
+        return Image.composite(blended, overlay, self.sized_mask)
+
+    @property
+    def base_name(self) -> str:
+        if self.detector.original_img_path:
+            return self.detector.original_img_path.stem
+        return "patch_result"
+
+    def save_merged(self, path: Path) -> None:
+        self.merged_image.save(path, qmin=0, qmax=0)
+
+    def save_debug(self, output_dir: Path) -> None:
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        self.detector.heatmap.save(output_dir / f"{self.base_name}-heatmap.png")
+        self.raw_mask.save(output_dir / f"{self.base_name}-raw_mask.png")
+        self.final_mask.save(output_dir / f"{self.base_name}-final_mask.png")
+        self.debug_overlay.save(output_dir / f"{self.base_name}-overlay.png")

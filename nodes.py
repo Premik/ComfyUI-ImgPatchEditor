@@ -2,7 +2,7 @@ import torch
 import numpy as np
 from PIL import Image
 from typing import Tuple, List, Dict, Any
-from .img_patch_editor import PatchDetector, PatchMerger
+from .img_patch_editor import PatchEditor
 
 
 class ImgPatchNode:
@@ -87,26 +87,24 @@ class ImgPatchNode:
             pil_1 = self._tensor_to_pil(t1)
             pil_2 = self._tensor_to_pil(t2)
 
-            detector = PatchDetector(
-                original_img=pil_1,
-                edited_img=pil_2,
+            editor = PatchEditor.from_node(
+                original_image=pil_1,
+                edited_image=pil_2,
+                detection_alg=detection_alg,
                 region_size=region_size,
                 stride=stride,
-                allow_rescale=allow_rescale,
-                detection_alg=detection_alg,
-            )
-            merger = PatchMerger(
-                detector=detector,
                 min_area_size=min_area_size,
                 threshold=threshold,
                 blur_radius=blur_radius,
                 mask_expansion=mask_expansion,
                 edit_max_alpha=edit_max_alpha,
+                allow_rescale=allow_rescale,
             )
+            merger = editor.patch_merger
 
             out_merged.append(self._pil_to_tensor(merger.merged_image))
             out_final_masks.append(self._mask_to_tensor(merger.final_mask))
-            out_heatmaps.append(self._pil_to_tensor(merger.detector.heatmap.convert("RGB")))
+            out_heatmaps.append(self._pil_to_tensor(editor.patch_detector.heatmap.convert("RGB")))
             out_raw_masks.append(self._mask_to_tensor(merger.raw_mask))
             out_overlays.append(self._pil_to_tensor(merger.debug_overlay))
 
