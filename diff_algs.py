@@ -22,6 +22,26 @@ class DiffAlgorithm:
     half: int = 0
     full: int = 255
 
+    def precalculate_blend(self, img_orig: Image.Image, img_edit: Image.Image) -> Image.Image:
+        if img_edit.mode == 'RGBA':
+            img_orig_rgb = img_orig.convert('RGB')
+
+            r, g, b, a = img_edit.split()
+            img_edit_rgb = Image.merge('RGB', (r, g, b))
+
+            mask = a.point(lambda x: 255 - x)
+
+            blended_rgb = Image.composite(img_orig_rgb, img_edit_rgb, mask)
+
+            if img_orig.mode == 'RGBA':
+                blended_rgba = blended_rgb.convert('RGBA')
+                blended_rgba.putalpha(img_orig.split()[-1])
+                return blended_rgba
+            else:
+                return blended_rgb
+
+        return img_edit
+
     def calculate(self, img_orig: Image.Image, img_edit: Image.Image) -> np.ndarray:
         raise NotImplementedError
 
@@ -30,12 +50,6 @@ class DiffAlgorithm:
             return int(self.half * tolerance)
         else:
             return int(self.half + (self.full - self.half) * (tolerance - 1.0))
-
-    def apply_alpha_mask(self, arr: np.ndarray, img_edit: Image.Image) -> np.ndarray:
-        if img_edit.mode == 'RGBA':
-            alpha_mask = np.array(img_edit.split()[-1]) > 0
-            arr *= alpha_mask
-        return arr
 
 
 @dataclass
@@ -50,10 +64,10 @@ class HeatmapDifference(DiffAlgorithm):
     full: int = 40
 
     def calculate(self, img_orig: Image.Image, img_edit: Image.Image) -> np.ndarray:
+        img_edit = self.precalculate_blend(img_orig, img_edit)
         diff = ImageChops.difference(img_orig.convert("RGB"), img_edit.convert("RGB"))
         diff_l = diff.convert('L')
         arr = np.array(diff_l, dtype=np.float32)
-        arr = self.apply_alpha_mask(arr, img_edit)
 
         if self.ctx.region_size > 1:
             arr = scipy.ndimage.uniform_filter(arr, size=self.ctx.region_size, mode='reflect')
@@ -72,11 +86,11 @@ class HeatmapL2Norm(DiffAlgorithm):
     full: int = 100
 
     def calculate(self, img_orig: Image.Image, img_edit: Image.Image) -> np.ndarray:
+        img_edit = self.precalculate_blend(img_orig, img_edit)
         a1 = np.array(img_orig.convert('RGB'), dtype=np.float32)
         a2 = np.array(img_edit.convert('RGB'), dtype=np.float32)
 
         diff_sq = np.sum((a1 - a2) ** 2, axis=2)
-        diff_sq = self.apply_alpha_mask(diff_sq, img_edit)
 
         if self.ctx.region_size > 1:
             mse = scipy.ndimage.uniform_filter(diff_sq, size=self.ctx.region_size, mode='reflect')
@@ -98,6 +112,7 @@ class HeatmapSSIM(DiffAlgorithm):
     full: int = 100
 
     def calculate(self, img_orig: Image.Image, img_edit: Image.Image) -> np.ndarray:
+        img_edit = self.precalculate_blend(img_orig, img_edit)
         a1 = np.array(img_orig.convert('RGB'))
         a2 = np.array(img_edit.convert('RGB'))
 
@@ -114,5 +129,4 @@ class HeatmapSSIM(DiffAlgorithm):
         if diff_map.ndim == 3:
             diff_map = np.mean(diff_map, axis=2)
 
-        diff_map = self.apply_alpha_mask(diff_map, img_edit)
         return diff_map

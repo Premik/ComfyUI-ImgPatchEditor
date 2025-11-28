@@ -101,7 +101,7 @@ class ImageWarper:
         # Estimate transform using RANSAC
         # ScaleTranslationTransform handles translation and uniform scaling (no rotation).
         model_robust, inliers = measure.ransac(
-            (src, dst), ScaleTranslationTransform, min_samples=3, residual_threshold=self.ransac_residual_threshold, max_trials=100
+            (src, dst), ScaleTranslationTransform, min_samples=3, residual_threshold=self.ransac_residual_threshold, max_trials=200
         )
 
         if model_robust is None:
