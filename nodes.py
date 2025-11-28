@@ -2,7 +2,7 @@ import torch
 import numpy as np
 from PIL import Image
 from typing import Tuple, List, Dict, Any
-from .patch_editor import PatchEditor
+from .patch_editor import PatchEditor  # type: ignore
 
 
 class ImgPatchNode:
@@ -55,7 +55,7 @@ class ImgPatchNode:
                     "FLOAT",
                     {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Maximum alpha for the edited image overlay."},
                 ),
-                "allow_rescale": ("BOOLEAN", {"default": False, "tooltip": "If true, rescales the edited image to match original size."}),
+                "allow_rescale": ("BOOLEAN", {"default": True, "tooltip": "If true, rescales the edited image to match original size."}),
             },
         }
 
@@ -105,19 +105,19 @@ class ImgPatchNode:
             pil_1 = self._tensor_to_pil(t1)
             pil_2 = self._tensor_to_pil(t2)
 
-            editor = PatchEditor.from_node(
-                original_image=pil_1,
-                edited_image=pil_2,
-                detection_alg=detection_alg,
-                region_size=region_size,
-                stride=stride,
-                min_area_size=min_area_size,
-                tolerance=tolerance,
-                blur_radius=blur_radius,
-                mask_expansion=mask_expansion,
-                edit_max_alpha=edit_max_alpha,
-                allow_rescale=allow_rescale,
-            )
+            editor = PatchEditor()
+            editor.ctx.original_img = pil_1
+            editor.ctx.edited_img = pil_2
+            editor.ctx.detection_alg = detection_alg
+            editor.ctx.region_size = region_size
+            editor.ctx.stride = stride
+            editor.ctx.min_area_size = min_area_size
+            editor.ctx.tolerance = tolerance
+            editor.ctx.blur_radius = blur_radius
+            editor.ctx.mask_expansion = mask_expansion
+            editor.ctx.edit_max_alpha = edit_max_alpha
+            editor.ctx.allow_rescale = allow_rescale
+
             merger = editor.patch_merger
 
             out_merged.append(self._pil_to_tensor(merger.merged_image))

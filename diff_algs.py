@@ -31,6 +31,12 @@ class DiffAlgorithm:
         else:
             return int(self.half + (self.full - self.half) * (tolerance - 1.0))
 
+    def apply_alpha_mask(self, arr: np.ndarray, img2: Image.Image) -> np.ndarray:
+        if img2.mode == 'RGBA':
+            alpha_mask = np.array(img2.split()[-1]) > 0
+            arr *= alpha_mask
+        return arr
+
 
 @dataclass
 class HeatmapDifference(DiffAlgorithm):
@@ -44,9 +50,10 @@ class HeatmapDifference(DiffAlgorithm):
     full: int = 40
 
     def calculate(self, img1: Image.Image, img2: Image.Image) -> np.ndarray:
-        diff = ImageChops.difference(img1, img2)
+        diff = ImageChops.difference(img1.convert("RGB"), img2.convert("RGB"))
         diff_l = diff.convert('L')
         arr = np.array(diff_l, dtype=np.float32)
+        arr = self.apply_alpha_mask(arr, img2)
 
         if self.ctx.region_size > 1:
             arr = scipy.ndimage.uniform_filter(arr, size=self.ctx.region_size, mode='reflect')
@@ -69,6 +76,7 @@ class HeatmapL2Norm(DiffAlgorithm):
         a2 = np.array(img2.convert('RGB'), dtype=np.float32)
 
         diff_sq = np.sum((a1 - a2) ** 2, axis=2)
+        diff_sq = self.apply_alpha_mask(diff_sq, img2)
 
         if self.ctx.region_size > 1:
             mse = scipy.ndimage.uniform_filter(diff_sq, size=self.ctx.region_size, mode='reflect')
@@ -106,4 +114,5 @@ class HeatmapSSIM(DiffAlgorithm):
         if diff_map.ndim == 3:
             diff_map = np.mean(diff_map, axis=2)
 
+        diff_map = self.apply_alpha_mask(diff_map, img2)
         return diff_map

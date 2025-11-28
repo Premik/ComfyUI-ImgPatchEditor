@@ -2,6 +2,7 @@ from PIL import Image, ImageFilter, ImageDraw
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
+import numpy as np
 
 from .patch_detector import PatchDetector
 
@@ -68,16 +69,21 @@ class PatchMerger:
 
     @cached_property
     def merged_image(self) -> Image.Image:
-        img1, img2 = self.detector.images
+        img_orig, img_edit = self.detector.images
         mask = self.final_mask
 
-        if self.ctx.edit_max_alpha >= 1.0:
-            # Composite img2 onto img1 using mask
-            return Image.composite(img2, img1, mask)
+        img_orig_rgba = img_orig.convert('RGBA')
+        img_edit_rgba = img_edit.convert('RGBA')
 
-        # Blend original and edited images
-        blended_img = Image.blend(img1, img2, self.ctx.edit_max_alpha)
-        return Image.composite(blended_img, img1, mask)
+        if self.ctx.edit_max_alpha < 1.0:
+            img_edit_rgba = Image.blend(img_orig_rgba, img_edit_rgba, self.ctx.edit_max_alpha)
+
+        # Create a new image for the patch to be applied, with the mask as alpha
+        patch_img = img_edit_rgba.copy()
+        patch_img.putalpha(mask)
+
+        # Composite the patch onto the original image
+        return Image.alpha_composite(img_orig_rgba, patch_img)
 
     @cached_property
     def debug_overlay(self) -> Image.Image:

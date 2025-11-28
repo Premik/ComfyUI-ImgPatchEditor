@@ -19,7 +19,9 @@ class PatchEditor:
     factory method to be used from the ComfyUI node.
     """
 
-    ctx: EditorCtx
+    @cached_property
+    def ctx(self) -> EditorCtx:
+        return EditorCtx()
 
     @cached_property
     def patch_detector(self) -> PatchDetector:
@@ -28,39 +30,6 @@ class PatchEditor:
     @cached_property
     def patch_merger(self) -> PatchMerger:
         return PatchMerger(self.patch_detector)
-
-    @staticmethod
-    def from_node(
-        original_image: Image.Image,
-        edited_image: Image.Image,
-        detection_alg: str,
-        region_size: int,
-        stride: int,
-        min_area_size: int,
-        tolerance: float,
-        blur_radius: float,
-        mask_expansion: int,
-        edit_max_alpha: float,
-        allow_rescale: bool,
-        original_image_path: Optional[Path] = None,
-        edited_image_path: Optional[Path] = None,
-    ) -> "PatchEditor":
-        ctx = EditorCtx(
-            original_img=original_image,
-            edited_img=edited_image,
-            original_img_path=original_image_path,
-            edited_img_path=edited_image_path,
-            detection_alg=detection_alg,
-            region_size=region_size,
-            stride=stride,
-            allow_rescale=allow_rescale,
-            min_area_size=min_area_size,
-            tolerance=tolerance,
-            blur_radius=blur_radius,
-            mask_expansion=mask_expansion,
-            edit_max_alpha=edit_max_alpha,
-        )
-        return PatchEditor(ctx)
 
 
 def main() -> None:
@@ -72,20 +41,9 @@ def main() -> None:
     original_img = Image.open(original_path)
     edited_img = Image.open(edited_path)
 
-    editor = PatchEditor.from_node(
-        original_image=original_img,
-        edited_image=edited_img,
-        original_image_path=original_path,
-        detection_alg="difference",
-        region_size=8,
-        stride=1,
-        min_area_size=4,
-        tolerance=0.5,
-        blur_radius=3.0,
-        mask_expansion=0,
-        edit_max_alpha=1.0,
-        allow_rescale=False,
-    )
+    editor = PatchEditor()
+    editor.ctx.original_img = original_img
+    editor.ctx.edited_img = edited_img
 
     merger = editor.patch_merger
 

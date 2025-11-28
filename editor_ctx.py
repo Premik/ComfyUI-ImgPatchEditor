@@ -16,17 +16,17 @@ class EditorCtx:
     detection and merging workflow.
     """
 
-    original_img: Image.Image
-    edited_img: Image.Image
-    detection_alg: str
-    region_size: int
-    stride: int
-    allow_rescale: bool
-    min_area_size: int
-    tolerance: float
-    blur_radius: float
-    mask_expansion: int
-    edit_max_alpha: float
+    original_img: Image.Image = None
+    edited_img: Image.Image = None
+    detection_alg: str = "difference"
+    region_size: int = 8
+    stride: int = 1
+    allow_rescale: bool = True
+    min_area_size: int = 4
+    tolerance: float = 0.5
+    blur_radius: float = 3.0
+    mask_expansion: int = 0
+    edit_max_alpha: float = 1.0
     original_img_path: Optional[Path] = None
     edited_img_path: Optional[Path] = None
 

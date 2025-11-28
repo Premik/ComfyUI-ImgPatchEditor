@@ -51,8 +51,8 @@ class PatchDetector:
 
     @cached_property
     def heatmap(self) -> Image.Image:
-        img1, img2 = self.images
-        heatmap_arr = self.detection_alg.calculate(img1, img2)
+        img_orig, img_edit = self.images
+        heatmap_arr = self.detection_alg.calculate(img_orig, img_edit)
 
         # Handle Stride
         if self.ctx.stride > 1:
