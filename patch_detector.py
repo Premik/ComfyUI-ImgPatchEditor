@@ -1,8 +1,7 @@
 from PIL import Image
 from dataclasses import dataclass
 from functools import cached_property
-from pathlib import Path
-from typing import Tuple, Optional
+from typing import Tuple
 import numpy as np
 
 from .editor_ctx import EditorCtx

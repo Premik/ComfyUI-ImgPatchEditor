@@ -87,8 +87,8 @@ class PatchMerger:
 
     @property
     def base_name(self) -> str:
-        if self.detector.original_img_path:
-            return self.detector.original_img_path.stem
+        if self.ctx.original_img_path:
+            return self.ctx.original_img_path.stem
         return "patch_result"
 
     def save_merged(self, path: Path) -> None:

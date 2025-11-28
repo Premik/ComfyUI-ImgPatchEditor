@@ -34,10 +34,14 @@ class PatchEditor:
         mask_expansion: int,
         edit_max_alpha: float,
         allow_rescale: bool,
+        original_image_path: Optional[Path] = None,
+        edited_image_path: Optional[Path] = None,
     ) -> "PatchEditor":
         ctx = EditorCtx(
             original_img=original_image,
             edited_img=edited_image,
+            original_img_path=original_image_path,
+            edited_img_path=edited_image_path,
             detection_alg=detection_alg,
             region_size=region_size,
             stride=stride,
@@ -63,6 +67,7 @@ def main() -> None:
     editor = PatchEditor.from_node(
         original_image=original_img,
         edited_image=edited_img,
+        original_image_path=original_path,
         detection_alg="difference",
         region_size=8,
         stride=1,
