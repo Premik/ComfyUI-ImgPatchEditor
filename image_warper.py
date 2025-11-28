@@ -123,4 +123,11 @@ class ImageWarper:
         )
 
         warped_img = Image.fromarray(warped_arr.astype(np.uint8), 'RGBA')
-        return warped_img
+
+        # Create a copy of the original image to paste onto
+        pasted_img = original.copy().convert('RGBA')
+
+        # Alpha composite the warped image onto the original
+        pasted_img = Image.alpha_composite(pasted_img, warped_img)
+
+        return pasted_img
