@@ -72,18 +72,23 @@ class PatchMerger:
         img_orig, img_edit = self.detector.images
         mask = self.final_mask
 
-        img_orig_rgba = img_orig.convert('RGBA')
-        img_edit_rgba = img_edit.convert('RGBA')
+        img_orig_rgba = img_orig.convert("RGBA")
+        img_edit_rgba = img_edit.convert("RGBA")
+
+        # Preserve the original alpha channel
+        original_alpha = img_orig_rgba.getchannel("A")
 
         if self.ctx.edit_max_alpha < 1.0:
             img_edit_rgba = Image.blend(img_orig_rgba, img_edit_rgba, self.ctx.edit_max_alpha)
 
-        # Create a new image for the patch to be applied, with the mask as alpha
-        patch_img = img_edit_rgba.copy()
-        patch_img.putalpha(mask)
+        # Paste the edited image onto the original. This uses the edited image's alpha
+        # for blending but also incorrectly overwrites the original's alpha.
+        img_orig_rgba.paste(img_edit_rgba, (0, 0), mask)
 
-        # Composite the patch onto the original image
-        return Image.alpha_composite(img_orig_rgba, patch_img)
+        # Restore the original alpha channel
+        img_orig_rgba.putalpha(original_alpha)
+
+        return img_orig_rgba
 
     @cached_property
     def debug_overlay(self) -> Image.Image:
@@ -116,3 +121,4 @@ class PatchMerger:
         self.raw_mask.save(output_dir / f"{self.base_name}-raw_mask.png")
         self.final_mask.save(output_dir / f"{self.base_name}-final_mask.png")
         self.debug_overlay.save(output_dir / f"{self.base_name}-overlay.png")
+        self.detector.images[1].save(output_dir / f"{self.base_name}-wrapped.png")

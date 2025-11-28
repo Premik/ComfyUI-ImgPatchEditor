@@ -105,8 +105,8 @@ class ImageWarper:
         )
 
         if model_robust is None:
-            print("RANSAC failed to find a model.")
-            return edited.resize(original.size, Image.Resampling.LANCZOS)
+            raise ValueError("RANSAC failed to find a model.")
+            # return edited.resize(original.size, Image.Resampling.LANCZOS)
 
         # print(f"Matches: {len(matches12)}")
         # print(f"Inliers: {np.sum(inliers)}")
