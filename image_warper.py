@@ -101,7 +101,7 @@ class ImageWarper:
         # Estimate transform using RANSAC
         # ScaleTranslationTransform handles translation and uniform scaling (no rotation).
         model_robust, inliers = measure.ransac(
-            (src, dst), ScaleTranslationTransform, min_samples=3, residual_threshold=self.ransac_residual_threshold, max_trials=200
+            (src, dst), ScaleTranslationTransform, min_samples=3, residual_threshold=self.ransac_residual_threshold, max_trials=100
         )
 
         if model_robust is None:
@@ -117,10 +117,21 @@ class ImageWarper:
         # Warp the edited image
         edited_arr = np.array(edited.convert('RGBA'))
 
-        # warp output is float. preserve_range=True keeps values in [0, 255] if input was uint8
-        warped_arr = transform.warp(
-            edited_arr, model_robust.inverse, output_shape=np.array(original).shape[:2], order=1, mode='constant', cval=0, preserve_range=True
+        # To avoid black borders on the warped image, we'll warp RGB and Alpha channels separately.
+        # RGB channels are warped with 'edge' mode to prevent color bleeding from transparent areas.
+        # Alpha channel is warped with 'constant' mode (cval=0) to preserve transparency.
+        output_shape = np.array(original).shape[:2]
+
+        # Warp RGB channels
+        rgb_warped = transform.warp(edited_arr[..., :3], model_robust.inverse, output_shape=output_shape, order=1, mode='edge', preserve_range=True)
+
+        # Warp Alpha channel
+        alpha_warped = transform.warp(
+            edited_arr[..., 3], model_robust.inverse, output_shape=output_shape, order=1, mode='constant', cval=0, preserve_range=True
         )
+
+        # Combine the warped RGB and alpha channels
+        warped_arr = np.dstack((rgb_warped, alpha_warped))
 
         warped_img = Image.fromarray(warped_arr.astype(np.uint8), 'RGBA')
 
