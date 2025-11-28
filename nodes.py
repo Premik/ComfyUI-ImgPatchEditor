@@ -2,7 +2,7 @@ import torch
 import numpy as np
 from PIL import Image
 from typing import Tuple, List, Dict, Any
-from .img_patch_editor import PatchEditor
+from .patch_editor import PatchEditor
 
 
 class ImgPatchNode:
@@ -24,7 +24,16 @@ class ImgPatchNode:
                     },
                 ),
                 "min_area_size": ("INT", {"default": 4, "min": 0, "max": 128, "tooltip": "Minimum size of the changed area to keep."}),
-                "threshold": ("INT", {"default": 10, "min": 0, "max": 255, "tooltip": "Sensitivity of difference detection."}),
+                "sensibility": (
+                    "FLOAT",
+                    {
+                        "default": 0.5,
+                        "min": 0.0,
+                        "max": 2.0,
+                        "step": 0.01,
+                        "tooltip": "Sensitivity of difference detection. Higher values will detect more changes.",
+                    },
+                ),
                 "blur_radius": (
                     "FLOAT",
                     {"default": 3.0, "min": 0.0, "max": 100.0, "step": 0.1, "tooltip": "Radius of the gaussian blur applied to the mask."},
@@ -61,7 +70,7 @@ class ImgPatchNode:
         region_size: int,
         stride: int,
         min_area_size: int,
-        threshold: int,
+        sensibility: float,
         blur_radius: float,
         mask_expansion: int,
         edit_max_alpha: float,
@@ -94,7 +103,7 @@ class ImgPatchNode:
                 region_size=region_size,
                 stride=stride,
                 min_area_size=min_area_size,
-                threshold=threshold,
+                sensibility=sensibility,
                 blur_radius=blur_radius,
                 mask_expansion=mask_expansion,
                 edit_max_alpha=edit_max_alpha,

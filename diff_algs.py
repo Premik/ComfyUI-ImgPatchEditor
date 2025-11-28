@@ -10,8 +10,25 @@ if TYPE_CHECKING:
 
 
 @dataclass
-class HeatmapDifference:
+class DiffAlgorithm:
     ctx: "EditorCtx"
+    half: int = 0
+    full: int = 255
+
+    def calculate(self, img1: Image.Image, img2: Image.Image) -> np.ndarray:
+        raise NotImplementedError
+
+    def get_threshold(self, sensibility: float) -> int:
+        if sensibility <= 1.0:
+            return int(self.half * sensibility)
+        else:
+            return int(self.half + (self.full - self.half) * (sensibility - 1.0))
+
+
+@dataclass
+class HeatmapDifference(DiffAlgorithm):
+    half: int = 10
+    full: int = 40
 
     def calculate(self, img1: Image.Image, img2: Image.Image) -> np.ndarray:
         diff = ImageChops.difference(img1, img2)
@@ -25,8 +42,9 @@ class HeatmapDifference:
 
 
 @dataclass
-class HeatmapL2Norm:
-    ctx: "EditorCtx"
+class HeatmapL2Norm(DiffAlgorithm):
+    half: int = 10
+    full: int = 100
 
     def calculate(self, img1: Image.Image, img2: Image.Image) -> np.ndarray:
         a1 = np.array(img1.convert('RGB'), dtype=np.float32)
@@ -43,8 +61,9 @@ class HeatmapL2Norm:
 
 
 @dataclass
-class HeatmapSSIM:
-    ctx: "EditorCtx"
+class HeatmapSSIM(DiffAlgorithm):
+    half: int = 40
+    full: int = 100
 
     def calculate(self, img1: Image.Image, img2: Image.Image) -> np.ndarray:
         a1 = np.array(img1.convert('RGB'))

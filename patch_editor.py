@@ -17,10 +17,13 @@ class EditorCtx:
     stride: int
     allow_rescale: bool
     min_area_size: int
-    threshold: int
+    sensibility: float
     blur_radius: float
     mask_expansion: int
     edit_max_alpha: float
+
+    def threshold(self, alg: "DiffAlgorithm") -> int:
+        return alg.get_threshold(self.sensibility)
 
 
 @dataclass
@@ -43,7 +46,7 @@ class PatchEditor:
         return PatchMerger(
             detector=self.patch_detector,
             min_area_size=self.ctx.min_area_size,
-            threshold=self.ctx.threshold,
+            threshold=self.ctx.threshold(self.patch_detector.detection_alg),
             blur_radius=self.ctx.blur_radius,
             mask_expansion=self.ctx.mask_expansion,
             edit_max_alpha=self.ctx.edit_max_alpha,
@@ -57,7 +60,7 @@ class PatchEditor:
         region_size: int,
         stride: int,
         min_area_size: int,
-        threshold: int,
+        sensibility: float,
         blur_radius: float,
         mask_expansion: int,
         edit_max_alpha: float,
@@ -71,7 +74,7 @@ class PatchEditor:
             stride=stride,
             allow_rescale=allow_rescale,
             min_area_size=min_area_size,
-            threshold=threshold,
+            sensibility=sensibility,
             blur_radius=blur_radius,
             mask_expansion=mask_expansion,
             edit_max_alpha=edit_max_alpha,
@@ -95,7 +98,7 @@ def main() -> None:
         region_size=8,
         stride=1,
         min_area_size=4,
-        threshold=10,
+        sensibility=0.5,
         blur_radius=3.0,
         mask_expansion=0,
         edit_max_alpha=1.0,

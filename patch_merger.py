@@ -10,7 +10,6 @@ from .patch_detector import PatchDetector
 class PatchMerger:
     detector: PatchDetector
     min_area_size: int = 4
-    threshold: int = 10
     blur_radius: float = 3.0
     mask_expansion: int = 0
     edit_max_alpha: float = 1.0
@@ -18,8 +17,9 @@ class PatchMerger:
     @cached_property
     def raw_mask(self) -> Image.Image:
         heatmap = self.detector.heatmap
+        threshold = self.detector.detection_alg.get_threshold(self.detector.sensibility)
         # Apply threshold
-        mask = heatmap.point(lambda p: 255 if p > self.threshold else 0)
+        mask = heatmap.point(lambda p: 255 if p > threshold else 0)
 
         # Drop smaller areas
         if self.min_area_size > 1:

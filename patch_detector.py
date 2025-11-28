@@ -6,7 +6,7 @@ from typing import Tuple, Optional
 import numpy as np
 
 from .image_warper import ImageWarper
-from .diff_algs import HeatmapDifference, HeatmapL2Norm, HeatmapSSIM
+from .diff_algs import DiffAlgorithm, HeatmapDifference, HeatmapL2Norm, HeatmapSSIM
 
 
 @dataclass
@@ -18,7 +18,7 @@ class PatchDetector:
     region_size: int = 8
     stride: int = 1
     allow_rescale: bool = False
-    detection_alg: str = "difference"
+    detection_alg_str: str = "difference"
 
     def __post_init__(self) -> None:
         if self.original_img is None and self.original_img_path is not None:
@@ -48,21 +48,23 @@ class PatchDetector:
         return img1, img2
 
     @cached_property
-    def heatmap(self) -> Image.Image:
-        img1, img2 = self.images
-
+    def detection_alg(self) -> DiffAlgorithm:
         alg_map = {
             "difference": HeatmapDifference,
             "l2_norm": HeatmapL2Norm,
             "ssim": HeatmapSSIM,
         }
-        alg_class = alg_map.get(self.detection_alg)
+        alg_class = alg_map.get(self.detection_alg_str)
 
         if not alg_class:
-            raise ValueError(f"Unknown detection algorithm: {self.detection_alg}")
+            raise ValueError(f"Unknown detection algorithm: {self.detection_alg_str}")
 
-        alg = alg_class(ctx=self)
-        heatmap_arr = alg.calculate(img1, img2)
+        return alg_class(ctx=self)
+
+    @cached_property
+    def heatmap(self) -> Image.Image:
+        img1, img2 = self.images
+        heatmap_arr = self.detection_alg.calculate(img1, img2)
 
         # Handle Stride
         if self.stride > 1:
