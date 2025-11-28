@@ -6,7 +6,7 @@ import scipy.ndimage
 from skimage.metrics import structural_similarity
 
 if TYPE_CHECKING:
-    from .img_patch_editor import EditorCtx
+    from .patch_editor import EditorCtx
 
 
 @dataclass
