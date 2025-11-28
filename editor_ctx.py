@@ -16,7 +16,7 @@ class EditorCtx:
     stride: int
     allow_rescale: bool
     min_area_size: int
-    sensibility: float
+    tolerance: float
     blur_radius: float
     mask_expansion: int
     edit_max_alpha: float
@@ -24,4 +24,4 @@ class EditorCtx:
     edited_img_path: Optional[Path] = None
 
     def threshold(self, alg: "DiffAlgorithm") -> int:
-        return alg.get_threshold(self.sensibility)
+        return alg.get_threshold(self.tolerance)

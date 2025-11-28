@@ -18,11 +18,11 @@ class DiffAlgorithm:
     def calculate(self, img1: Image.Image, img2: Image.Image) -> np.ndarray:
         raise NotImplementedError
 
-    def get_threshold(self, sensibility: float) -> int:
-        if sensibility <= 1.0:
-            return int(self.half * sensibility)
+    def get_threshold(self, tolerance: float) -> int:
+        if tolerance <= 1.0:
+            return int(self.half * tolerance)
         else:
-            return int(self.half + (self.full - self.half) * (sensibility - 1.0))
+            return int(self.half + (self.full - self.half) * (tolerance - 1.0))
 
 
 @dataclass

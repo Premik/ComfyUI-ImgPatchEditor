@@ -24,12 +24,12 @@ class ImgPatchNode:
                     },
                 ),
                 "min_area_size": ("INT", {"default": 4, "min": 0, "max": 128, "tooltip": "Minimum size of the changed area to keep."}),
-                "sensibility": (
+                "tolerance": (
                     "FLOAT",
                     {
                         "default": 0.5,
                         "min": 0.0,
-                        "max": 2.0,
+                        "max": 5.0,
                         "step": 0.01,
                         "tooltip": "Sensitivity of difference detection. Higher values will detect more changes.",
                     },
@@ -70,7 +70,7 @@ class ImgPatchNode:
         region_size: int,
         stride: int,
         min_area_size: int,
-        sensibility: float,
+        tolerance: float,
         blur_radius: float,
         mask_expansion: int,
         edit_max_alpha: float,
@@ -103,7 +103,7 @@ class ImgPatchNode:
                 region_size=region_size,
                 stride=stride,
                 min_area_size=min_area_size,
-                sensibility=sensibility,
+                tolerance=tolerance,
                 blur_radius=blur_radius,
                 mask_expansion=mask_expansion,
                 edit_max_alpha=edit_max_alpha,

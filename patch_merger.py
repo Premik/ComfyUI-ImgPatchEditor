@@ -20,7 +20,7 @@ class PatchMerger:
     @cached_property
     def raw_mask(self) -> Image.Image:
         heatmap = self.detector.heatmap
-        threshold = self.detector.detection_alg.get_threshold(self.ctx.sensibility)
+        threshold = self.detector.detection_alg.get_threshold(self.ctx.tolerance)
         # Apply threshold
         mask = heatmap.point(lambda p: 255 if p > threshold else 0)
 
