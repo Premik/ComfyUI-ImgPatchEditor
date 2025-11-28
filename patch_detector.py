@@ -5,40 +5,21 @@ from pathlib import Path
 from typing import Tuple, Optional
 import numpy as np
 
+from .editor_ctx import EditorCtx
 from .image_warper import ImageWarper
 from .diff_algs import DiffAlgorithm, HeatmapDifference, HeatmapL2Norm, HeatmapSSIM
 
 
 @dataclass
 class PatchDetector:
-    original_img_path: Optional[Path] = None
-    edited_img_path: Optional[Path] = None
-    original_img: Optional[Image.Image] = None
-    edited_img: Optional[Image.Image] = None
-    region_size: int = 8
-    stride: int = 1
-    allow_rescale: bool = False
-    detection_alg_str: str = "difference"
-
-    def __post_init__(self) -> None:
-        if self.original_img is None and self.original_img_path is not None:
-            self.original_img = Image.open(self.original_img_path).convert('RGBA')
-
-        if self.edited_img is None and self.edited_img_path is not None:
-            self.edited_img = Image.open(self.edited_img_path).convert('RGBA')
-
-        if self.original_img is None or self.edited_img is None:
-            raise ValueError("Images must be provided either via paths or direct Image objects")
+    ctx: EditorCtx
 
     @cached_property
     def images(self) -> Tuple[Image.Image, Image.Image]:
-        assert self.original_img is not None
-        assert self.edited_img is not None
+        img1 = self.ctx.original_img.convert('RGBA')
+        img2 = self.ctx.edited_img.convert('RGBA')
 
-        img1 = self.original_img.convert('RGBA')
-        img2 = self.edited_img.convert('RGBA')
-
-        if self.allow_rescale:
+        if self.ctx.allow_rescale:
             warper = ImageWarper()
             img2 = warper.warp(img1, img2)
 
@@ -54,12 +35,12 @@ class PatchDetector:
             "l2_norm": HeatmapL2Norm,
             "ssim": HeatmapSSIM,
         }
-        alg_class = alg_map.get(self.detection_alg_str)
+        alg_class = alg_map.get(self.ctx.detection_alg)
 
         if not alg_class:
-            raise ValueError(f"Unknown detection algorithm: {self.detection_alg_str}")
+            raise ValueError(f"Unknown detection algorithm: {self.ctx.detection_alg}")
 
-        return alg_class(ctx=self)
+        return alg_class(ctx=self.ctx)
 
     @cached_property
     def heatmap(self) -> Image.Image:
@@ -67,9 +48,9 @@ class PatchDetector:
         heatmap_arr = self.detection_alg.calculate(img1, img2)
 
         # Handle Stride
-        if self.stride > 1:
+        if self.ctx.stride > 1:
             # Subsample
-            small = heatmap_arr[:: self.stride, :: self.stride]
+            small = heatmap_arr[:: self.ctx.stride, :: self.ctx.stride]
 
             # Upscale
             h, w = heatmap_arr.shape

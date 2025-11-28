@@ -6,25 +6,28 @@ from pathlib import Path
 from .patch_detector import PatchDetector
 
 
+from .editor_ctx import EditorCtx
+
+
 @dataclass
 class PatchMerger:
     detector: PatchDetector
-    min_area_size: int = 4
-    blur_radius: float = 3.0
-    mask_expansion: int = 0
-    edit_max_alpha: float = 1.0
+
+    @cached_property
+    def ctx(self) -> EditorCtx:
+        return self.detector.ctx
 
     @cached_property
     def raw_mask(self) -> Image.Image:
         heatmap = self.detector.heatmap
-        threshold = self.detector.detection_alg.get_threshold(self.detector.sensibility)
+        threshold = self.detector.detection_alg.get_threshold(self.ctx.sensibility)
         # Apply threshold
         mask = heatmap.point(lambda p: 255 if p > threshold else 0)
 
         # Drop smaller areas
-        if self.min_area_size > 1:
+        if self.ctx.min_area_size > 1:
             # Filter size must be odd
-            filter_size = self.min_area_size | 1
+            filter_size = self.ctx.min_area_size | 1
             # Erode then Dilate (Opening) to remove small noise
             mask = mask.filter(ImageFilter.MinFilter(filter_size))
             mask = mask.filter(ImageFilter.MaxFilter(filter_size))
@@ -34,13 +37,13 @@ class PatchMerger:
     @cached_property
     def sized_mask(self) -> Image.Image:
         mask = self.raw_mask
-        if self.mask_expansion == 0:
+        if self.ctx.mask_expansion == 0:
             return mask
 
         # The kernel size for a radius of N is 2*N+1
-        size = abs(self.mask_expansion) * 2 + 1
+        size = abs(self.ctx.mask_expansion) * 2 + 1
 
-        if self.mask_expansion > 0:
+        if self.ctx.mask_expansion > 0:
             # Expand (Dilation)
             return mask.filter(ImageFilter.MaxFilter(size))
         else:
@@ -50,8 +53,8 @@ class PatchMerger:
     @cached_property
     def final_mask(self) -> Image.Image:
         mask = self.sized_mask
-        if self.blur_radius > 0:
-            mask = mask.filter(ImageFilter.GaussianBlur(self.blur_radius))
+        if self.ctx.blur_radius > 0:
+            mask = mask.filter(ImageFilter.GaussianBlur(self.ctx.blur_radius))
         return mask
 
     @cached_property
@@ -59,12 +62,12 @@ class PatchMerger:
         img1, img2 = self.detector.images
         mask = self.final_mask
 
-        if self.edit_max_alpha >= 1.0:
+        if self.ctx.edit_max_alpha >= 1.0:
             # Composite img2 onto img1 using mask
             return Image.composite(img2, img1, mask)
 
         # Blend original and edited images
-        blended_img = Image.blend(img1, img2, self.edit_max_alpha)
+        blended_img = Image.blend(img1, img2, self.ctx.edit_max_alpha)
         return Image.composite(blended_img, img1, mask)
 
     @cached_property
