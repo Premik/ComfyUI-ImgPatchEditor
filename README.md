@@ -23,6 +23,8 @@ A ComfyUI node for patching images using a difference detection algorithm. It de
 
 Add the **Image Patch Editor** node (Category: `ImgPatch`) to your workflow.
 
+![Node](node.png)
+
 ### Inputs
 
 -   `original_image`: The base image.
