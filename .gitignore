@@ -16,9 +16,4 @@ settings.json
 dist
 .crossnote
 summary*.py.txt
-g.toml
-g_*.toml
-l.toml
-l_*.toml
 todo.md
-*.png
