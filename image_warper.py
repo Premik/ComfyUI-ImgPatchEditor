@@ -70,13 +70,16 @@ class ImageWarper:
         # Detect ORB features
         orb = feature.ORB(n_keypoints=self.max_keypoints)
 
-        orb.detect_and_extract(img1_gray)
-        keypoints1 = orb.keypoints
-        descriptors1 = orb.descriptors
+        try:
+            orb.detect_and_extract(img1_gray)
+            keypoints1 = orb.keypoints
+            descriptors1 = orb.descriptors
 
-        orb.detect_and_extract(img2_gray)
-        keypoints2 = orb.keypoints
-        descriptors2 = orb.descriptors
+            orb.detect_and_extract(img2_gray)
+            keypoints2 = orb.keypoints
+            descriptors2 = orb.descriptors
+        except RuntimeError:
+            return edited.resize(original.size, Image.Resampling.LANCZOS)
 
         # Check if descriptors were found
         if descriptors1 is None or descriptors2 is None or len(descriptors1) == 0 or len(descriptors2) == 0:
@@ -105,8 +108,8 @@ class ImageWarper:
         )
 
         if model_robust is None:
-            raise ValueError("RANSAC failed to find a model.")
-            # return edited.resize(original.size, Image.Resampling.LANCZOS)
+            #raise ValueError("RANSAC failed to find a model.")
+            return edited.resize(original.size, Image.Resampling.LANCZOS)
 
         # print(f"Matches: {len(matches12)}")
         # print(f"Inliers: {np.sum(inliers)}")

@@ -61,6 +61,7 @@ class ImgPatchNode:
 
     RETURN_TYPES = ("IMAGE", "MASK", "IMAGE", "MASK", "IMAGE")
     RETURN_NAMES = ("merged_image", "final_mask", "heatmap", "raw_mask", "debug_overlay")
+    # OUTPUT_IS_LIST = (False, True, True, True, True)
     OUTPUT_TOOLTIPS = (
         "The original image with the patched areas from the edited image.",
         "The final mask used for merging. White indicates changes (taken from edited image), black indicates unchanged areas.",
@@ -85,25 +86,20 @@ class ImgPatchNode:
         edit_max_alpha: float,
         allow_rescale: bool,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        print(f"original_image shape: {original_image.shape}")
+        print(f"edited_image shape: {edited_image.shape}")
+        if original_image.shape[0] > 1:
+            raise ValueError("Only single image is supported for original_image")
 
-        batch_size = original_image.shape[0]
-        img2_batch_size = edited_image.shape[0]
-
-        out_merged: List[torch.Tensor] = []
+        current_image_tensor = original_image
         out_final_masks: List[torch.Tensor] = []
         out_heatmaps: List[torch.Tensor] = []
         out_raw_masks: List[torch.Tensor] = []
         out_overlays: List[torch.Tensor] = []
 
-        for i in range(batch_size):
-            # Handle broadcasting for edited_image
-            idx2 = i % img2_batch_size
-
-            t1 = original_image[i]
-            t2 = edited_image[idx2]
-
-            pil_1 = self._tensor_to_pil(t1)
-            pil_2 = self._tensor_to_pil(t2)
+        for i in range(edited_image.shape[0]):
+            pil_1 = self._tensor_to_pil(current_image_tensor[0])
+            pil_2 = self._tensor_to_pil(edited_image[i])
 
             editor = PatchEditor()
             editor.ctx.original_img = pil_1
@@ -119,15 +115,15 @@ class ImgPatchNode:
             editor.ctx.allow_rescale = allow_rescale
 
             merger = editor.patch_merger
+            current_image_tensor = self._pil_to_tensor(merger.merged_image)
 
-            out_merged.append(self._pil_to_tensor(merger.merged_image))
             out_final_masks.append(self._mask_to_tensor(merger.final_mask))
             out_heatmaps.append(self._pil_to_tensor(editor.patch_detector.heatmap.convert("RGB")))
             out_raw_masks.append(self._mask_to_tensor(merger.raw_mask))
             out_overlays.append(self._pil_to_tensor(merger.debug_overlay))
 
         return (
-            torch.cat(out_merged, dim=0),
+            current_image_tensor,
             torch.cat(out_final_masks, dim=0),
             torch.cat(out_heatmaps, dim=0),
             torch.cat(out_raw_masks, dim=0),
